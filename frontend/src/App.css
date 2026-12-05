@@ -204,6 +204,20 @@
   outline-offset: 3px;
 }
 
+.success-message {
+  color: green;
+  background-color: #d4edda;
+  padding: 10px;
+  border-radius: 5px;
+}
+
+.error-message {
+  color: red;
+  background-color: #f8d7da;
+  padding: 10px;
+  border-radius: 5px;
+}
+
 @media (max-width: 38rem) {
   .title {
     margin-bottom: 1.25rem;

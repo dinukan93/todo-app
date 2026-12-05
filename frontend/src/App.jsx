@@ -14,13 +14,23 @@ function App() {
     taskstatus: "pending",
   });
 
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
   const [editingId, setEditingId] = useState(null);
+
   const loadTasks = async () => {
+    setLoading(true);
+    setError("");
     try {
       const res = await axios.get("/api/tasks");
       setTasks(res.data);
     } catch (err) {
       console.error(err);
+      setError("Failed to load tasks!");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -39,18 +49,24 @@ function App() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    setMessage("");
+    setError("");
+
     console.log("Form data:", form);
     try {
       let res;
       if (editingId) {
         // Editing an existing task
         res = await axios.put(`/api/tasks/${editingId}`, form);
+        setMessage("Task updated successfully!");
       } else {
         // Adding a new task
         res = await axios.post("/api/tasks", form);
+        setMessage("Task added successfully!");
       }
       console.log(res.data);
-      loadTasks();
+      await loadTasks();
       // Reset the form and leave edit mode
       setForm({
         taskName: "",
@@ -60,15 +76,19 @@ function App() {
       setEditingId(null);
     } catch (err) {
       console.error(err);
+      setError("Failed to save task!");
     }
   };
 
   const handleDelete = async (_id) => {
+    setMessage("");
+    setError("");
     try {
       const res = await axios.delete(`/api/tasks/${_id}`);
+      setMessage("Task deleted successfully!");
       console.log(res.data);
 
-      loadTasks();
+      await loadTasks();
     } catch (err) {
       console.error(err);
     }
@@ -86,6 +106,8 @@ function App() {
   return (
     <>
       <h1 className="title">TaskDo</h1>
+      {message && <p className="success-message">{message}</p>}
+      {error && <p className="error-message">{error}</p>}
       {/* Task List Table */}
       <div className="card">
         <h2>Task List</h2>
@@ -101,21 +123,30 @@ function App() {
           </thead>
 
           <tbody>
-            {tasks.map((tasks) => (
-              // normally we use id but mongoose uses _id
-              <tr key={tasks._id}>
-                <td>{tasks.taskName}</td>
-                <td>{tasks.description}</td>
-                <td>{tasks.taskstatus}</td>
-                <td>
-                  <button onClick={() => handleEdit(tasks)}>Edit</button>
-
-                  <button onClick={() => handleDelete(tasks._id)}>
-                    Delete
-                  </button>
-                </td>
+            {loading ? (
+              <tr>
+                <td colSpan="4">Loading tasks...</td>
               </tr>
-            ))}
+            ) : tasks.length === 0 ? (
+              <tr>
+                <td colSpan="4">No tasks available!</td>
+              </tr>
+            ) : (
+              tasks.map((task) => (
+                <tr key={task._id}>
+                  <td>{task.taskName}</td>
+                  <td>{task.description}</td>
+                  <td>{task.taskstatus}</td>
+                  <td>
+                    <button onClick={() => handleEdit(task)}>Edit</button>
+
+                    <button onClick={() => handleDelete(task._id)}>
+                      Delete
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>
